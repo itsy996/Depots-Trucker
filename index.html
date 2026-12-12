@@ -102,9 +102,12 @@ main{max-width:900px;margin:0 auto;padding:18px 14px 30px}
 .general-info{margin-top:10px;border-left:4px solid var(--slate)}
 .gate-text{display:block;white-space:pre-wrap;line-height:1.5;font-weight:600}
 .info-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}.info-head label{margin:0!important}
-.report-btn{border:0;background:none;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;padding:4px 6px;border-radius:4px;white-space:nowrap;font-family:var(--cond);font-stretch:condensed}
+.report-btn{border:0;background:none;color:var(--muted);font-size:15px;line-height:1;cursor:pointer;min-width:32px;min-height:32px;padding:0;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.depot-name .report-btn{vertical-align:middle;margin-left:4px;font-size:16px}
 .report-btn:hover{color:var(--red);background:var(--redbg)}
-.amenity{position:relative}.amenity .report-btn{position:absolute;top:3px;right:3px;padding:3px 5px}
+.amenity{position:relative}.amenity .report-btn{position:absolute;top:2px;right:2px}
+.info-head{min-height:32px}
+@media(max-width:560px){.info-grid{grid-template-columns:1fr}}
 .flash{animation:flash 1.6s ease}@keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--red)}100%{box-shadow:0 0 0 0 transparent}}
 .bell{position:relative}
 .badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff;font-family:Arial,sans-serif}
@@ -321,7 +324,7 @@ function renderDropdown(){
 }
 
 const FIELD_LABELS={general:'Name / Adresse',toilet:'Toilette',shower:'Dusche',ev:'E-Ladestation',parking:'Lkw-Parkplatz',hours:'Öffnungszeiten',gate:'Toröffnung',info:'Allgemeine Informationen',comment:'Kommentar'};
-function rb(field,text='⚑ Fehler melden'){return accessRole==='master'?'':`<button type="button" class="report-btn" data-report="${field}" title="Fehler bei „${FIELD_LABELS[field]}“ melden">${text}</button>`}
+function rb(field){return accessRole==='master'?'':`<button type="button" class="report-btn" data-report="${field}" title="Fehler bei „${FIELD_LABELS[field]}“ melden" aria-label="Fehler bei „${FIELD_LABELS[field]}“ melden">⚑</button>`}
 function renderDetails(){
   const d=current();
   $('adminActions').classList.toggle('hidden',!d||accessRole!=='master');
@@ -334,10 +337,10 @@ function renderDetails(){
   const status=open===null?'<span class="status unknown">Zeiten unbekannt</span>':open?'<span class="status open">Jetzt geöffnet</span>':'<span class="status closed">Jetzt geschlossen</span>';
   const mapUrl='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.address||d.name);
   $('depotDetails').innerHTML=`
-    <div class="depot-top" data-field="general"><div><div class="depot-name">${esc(d.name)}</div><div class="address">${esc(d.address)||'Keine Adresse hinterlegt'}</div></div>${status}</div>
-    <div class="map-row actions" style="margin-top:12px"><a class="btn outline" href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 In Google Maps öffnen</a>${rb('general','⚑ Fehler bei Name/Adresse melden')}</div>
+    <div class="depot-top" data-field="general"><div><div class="depot-name">${esc(d.name)}${rb('general')}</div><div class="address">${esc(d.address)||'Keine Adresse hinterlegt'}</div></div>${status}</div>
+    <div class="map-row actions" style="margin-top:12px"><a class="btn outline" href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 In Google Maps öffnen</a></div>
     <div class="amenities">${AMENITIES.map(a=>{const v=d[a.key];const cls=v==='Ja'?'yes':v==='Nein'?'no':'unk';
-      return `<div class="amenity is-${cls}" data-field="${a.key}">${rb(a.key,'⚑')}<div class="icon">${a.icon}</div><span class="label">${a.label}</span><strong class="${cls}">${v==='Unbekannt'?'Unbekannt':esc(v)}</strong></div>`}).join('')}</div>
+      return `<div class="amenity is-${cls}" data-field="${a.key}">${rb(a.key)}<div class="icon">${a.icon}</div><span class="label">${a.label}</span><strong class="${cls}">${v==='Unbekannt'?'Unbekannt':esc(v)}</strong></div>`}).join('')}</div>
     <div class="info-grid">
       <div class="info" data-field="hours"><div class="info-head"><label>Öffnungszeiten</label>${rb('hours')}</div><div class="hours-list">${DAYS.map((day,i)=>`<div class="hours-row ${i===today?'today':''}"><span>${day}${i===today?' (heute)':''}</span><strong>${esc(hoursText(d.hours[i]))}</strong></div>`).join('')}</div></div>
       <div class="info" data-field="gate"><div class="info-head"><label>Toröffnung</label>${rb('gate')}</div><span class="gate-text">${d.gate?esc(d.gate):'<span class="muted">Keine Angabe</span>'}</span></div>
