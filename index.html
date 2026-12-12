@@ -128,7 +128,9 @@ main{max-width:900px;margin:0 auto;padding:18px 14px 30px}
 .notif .actions{margin-top:9px}
 .hidden{display:none!important}
 .footer{background:var(--slate);color:#fff;text-align:center;font-size:13px;padding:16px 10px calc(16px + env(safe-area-inset-bottom));margin-top:10px}
-.footer span{color:#ffb3bd}
+.footer span{color:#ffb3bd}.footer>div{line-height:1.6}
+.footer-links{margin-top:4px;font-size:12px;color:#dbe3e7}.footer-links span{color:inherit}
+.footer a{color:#fff;text-decoration:underline;text-underline-offset:2px}.footer a:hover{color:#ffb3bd}
 .wide{width:100%}
 #accessGate .card{border-top:5px solid var(--red)}
 @media(min-width:700px){.modal-backdrop{align-items:center}.modal{border-radius:6px}.hero{padding:32px 28px}.hero h1{font-size:34px}}
@@ -201,7 +203,10 @@ main{max-width:900px;margin:0 auto;padding:18px 14px 30px}
     </div>
   </section>
   </main>
-<div class="footer hidden" id="appFooter">Depots <span>Trucker</span> · Von Fahrern für Fahrer</div>
+<div class="footer hidden" id="appFooter">
+  <div><strong>Depots <span>Trucker</span></strong> ist ein Angebot der <strong>Diebel Spedition GmbH</strong></div>
+  <div class="footer-links">© <span id="year">2026</span> Diebel Spedition GmbH · <a href="https://www.diebel-spedition.de/de/impressum" target="_blank" rel="noopener">Impressum</a> · <a href="https://www.diebel-spedition.de/de/datenschutz" target="_blank" rel="noopener">Datenschutz</a></div>
+</div>
 
 <div class="modal-backdrop" id="modal"><div class="modal">
   <h2 id="modalTitle">Neues Depot hinzufügen</h2>
@@ -232,9 +237,15 @@ main{max-width:900px;margin:0 auto;padding:18px 14px 30px}
 </div></div>
 
 <script>
+(()=>{
+'use strict';
 // Zugangsdaten
-const VISITOR_PASSWORD='3501';
-const MASTER_PASSWORD='Diebel123..';
+// Passwörter werden nur als PBKDF2-SHA256-Hash gespeichert (salt:hash).
+const PBKDF2_ITERATIONS=310000;
+const ACCESS_HASHES={
+  visitor:'0143007073ced428dd856200cac845f9:10418dd749dc678a0ed8c47339e9e9294b4e509ab670808ebf7e7572377b0685',
+  master:'7e74c86181849c273a6c92978dd8ee1f:d4e4caac474f1722efa7c1cb85ddb979a6f8e0df6b95fa83b4ad668a9a0ed4f6'
+};
 
 const DAYS=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
 const AMENITIES=[
@@ -380,11 +391,27 @@ function enterApp(role){
   ['addBtn','backupBtn','bellBtn'].forEach(id=>$(id).classList.toggle('hidden',role!=='master'));
   render();
 }
-function tryAccess(){
+const hexToBytes=h=>new Uint8Array(h.match(/../g).map(b=>parseInt(b,16)));
+const bytesToHex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function pbkdf2(password,saltHex){
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+  return bytesToHex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:hexToBytes(saltHex),iterations:PBKDF2_ITERATIONS,hash:'SHA-256'},key,256));
+}
+function safeEqual(a,b){if(a.length!==b.length)return false;let r=0;for(let i=0;i<a.length;i++)r|=a.charCodeAt(i)^b.charCodeAt(i);return r===0}
+let checking=false;
+async function tryAccess(){
+  if(checking)return;
   const v=$('accessPassword').value;
-  if(v===VISITOR_PASSWORD)enterApp('visitor');
-  else if(v===MASTER_PASSWORD)enterApp('master');
-  else{$('accessError').style.display='block';$('accessPassword').value='';$('accessPassword').focus()}
+  if(!v)return;
+  if(!window.crypto?.subtle){alert('Bitte die Seite über https:// öffnen.');return}
+  checking=true;$('accessBtn').disabled=true;$('accessBtn').textContent='Prüfe …';
+  try{
+    for(const [role,stored] of Object.entries(ACCESS_HASHES)){
+      const [salt,hash]=stored.split(':');
+      if(safeEqual(await pbkdf2(v,salt),hash)){enterApp(role);return}
+    }
+    $('accessError').style.display='block';$('accessPassword').value='';$('accessPassword').focus();
+  }finally{checking=false;$('accessBtn').disabled=false;$('accessBtn').textContent='Öffnen'}
 }
 $('accessBtn').onclick=tryAccess;
 $('accessPassword').addEventListener('keydown',e=>{if(e.key==='Enter')tryAccess()});
@@ -637,5 +664,7 @@ $('importFile').onchange=async e=>{
 
 // Status „Jetzt geöffnet“ jede Minute aktualisieren
 setInterval(()=>{if(accessRole&&$('modal').style.display!=='flex')renderDetails()},60000);
+$('year').textContent=new Date().getFullYear();
+})();
 </script>
 </body></html>
