@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e30521">
+<title>Depots Trucker</title>
+<style>
+:root{--red:#e30521;--red-dark:#b8041a;--ink:#151518;--slate:#4a616c;--slate-dark:#3a4d56;--muted:#6f7c83;--line:#dbdfe2;--bg:#f5f5f5;--soft:#f3f5f6;--green:#1a7f37;--greenbg:#e8f6ec;--redbg:#fdecee;--amber:#9a6700;--amberbg:#fff6dd;
+  --cond:"Helvetica Neue","Arial Narrow","Roboto Condensed",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}button,input,textarea,select{font:inherit}
+h1,h2,.depot-name,.brand,.btn,.chip,.status{font-family:var(--cond);font-stretch:condensed}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:4px solid var(--red);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 2px 10px #0000000d}
+.brand{font-weight:800;font-style:italic;font-size:22px;color:var(--ink);white-space:nowrap;letter-spacing:-.3px;line-height:1}
+.brand span{color:var(--red)}.brand small{display:block;font-style:italic;font-weight:400;font-size:11px;color:var(--red);letter-spacing:.2px;margin-top:3px}
+.top-actions{display:flex;align-items:center;gap:8px;min-width:0}.dd{position:relative;min-width:0}
+.dd-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:260px;max-width:44vw;min-height:44px;padding:0 14px;background:#fff;border:1px solid var(--line);border-bottom:3px solid var(--ink);border-radius:4px;color:var(--ink);font-family:var(--cond);font-stretch:condensed;font-weight:700;font-size:15px;cursor:pointer;text-align:left}
+.dd-btn:hover{border-bottom-color:var(--red)}.dd.open .dd-btn{border-color:var(--red);border-bottom-color:var(--red)}
+.dd-btn.placeholder .dd-label{color:var(--muted);font-weight:400}
+.dd-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-caret{flex:none;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid var(--red);transition:transform .15s}
+.dd.open .dd-caret{transform:rotate(180deg)}
+.dd-panel{position:absolute;right:0;top:calc(100% + 6px);width:360px;max-width:calc(100vw - 22px);background:#fff;border:1px solid var(--line);border-top:4px solid var(--red);border-radius:0 0 4px 4px;box-shadow:0 14px 34px #00000026;z-index:30;overflow:hidden}
+.dd-search{padding:10px;background:var(--soft);border-bottom:1px solid var(--line)}
+.dd-search input{width:100%;border:1px solid var(--line);border-radius:4px;padding:10px 12px 10px 34px;min-height:42px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234a616c' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 11px center}
+.dd-search input:focus{outline:2px solid var(--red);outline-offset:-1px;border-color:var(--red)}
+.dd-list{list-style:none;margin:0;padding:0;max-height:min(340px,55dvh);overflow:auto}
+.dd-item{display:flex;align-items:center;gap:11px;padding:11px 14px;border-left:4px solid transparent;border-bottom:1px solid #eef0f2;cursor:pointer}
+.dd-item:last-child{border-bottom:0}
+.dd-item:hover,.dd-item.active{background:var(--soft);border-left-color:var(--slate)}
+.dd-item.selected{border-left-color:var(--red);background:#fdf3f4}
+.dd-item.selected strong{color:var(--red)}
+.dd-text{display:flex;flex-direction:column;min-width:0}
+.dd-text strong{font-family:var(--cond);font-stretch:condensed;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-text small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.dd-dot{flex:none;width:9px;height:9px;border-radius:50%}.dd-dot.open{background:var(--green)}.dd-dot.closed{background:var(--red)}.dd-dot.unk{background:#b5bfc4}
+.dd-empty{padding:16px 14px;color:var(--muted);font-size:14px}
+.control{border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);padding:11px 12px;min-height:44px}
+.btn{border:0;border-radius:4px;padding:12px 16px;min-height:44px;font-weight:700;font-size:15px;letter-spacing:.2px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s}
+.primary{background:var(--red);color:#fff}.primary:hover{background:var(--red-dark)}
+.outline{background:#fff;border:1px solid var(--line);color:var(--ink)}.outline:hover{border-color:var(--slate)}
+.danger{background:var(--redbg);color:var(--red-dark)}.small{min-height:36px;padding:8px 11px;font-size:13px}
+main{max-width:900px;margin:0 auto;padding:18px 14px 30px}
+.hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#151518 0%,#2c3a41 55%,#4a616c 100%);color:#fff;border-radius:4px;padding:26px 22px 24px;margin-bottom:18px;border-left:6px solid var(--red)}
+.hero::after{content:"";position:absolute;right:-60px;top:0;bottom:0;width:180px;background:var(--red);transform:skewX(-18deg);opacity:.9}
+.hero>*{position:relative;z-index:1;max-width:78%}
+.hero h1{font-size:28px;margin:0 0 8px;font-weight:800;letter-spacing:-.2px}.hero p{margin:0;color:#dbe3e7;line-height:1.45}
+.card{background:#fff;border:1px solid var(--line);border-radius:4px;padding:19px;margin-bottom:15px;box-shadow:0 2px 8px #0000000a}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.section-head h2{font-size:21px;margin:0;font-weight:800;padding-left:10px;border-left:4px solid var(--red);line-height:1.1}
+.muted{color:var(--muted);font-size:13px}
+.filter-bar{display:grid;gap:9px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.filter-bar input{width:100%;border:1px solid var(--line);border-radius:4px;padding:11px 12px;min-height:44px}
+.filter-bar input:focus,.field input:focus,.field textarea:focus,.field select:focus,.control:focus{outline:2px solid var(--red);outline-offset:-1px;border-color:var(--red)}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:4px;padding:7px 12px;font-size:14px;font-weight:700;cursor:pointer;min-height:36px}
+.chip.active{background:var(--slate);border-color:var(--slate);color:#fff}
+.depot-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.depot-name{font-size:26px;font-weight:800;color:var(--ink);margin:2px 0 6px;letter-spacing:-.2px}.address{color:var(--muted);line-height:1.5}
+.status{display:inline-flex;align-items:center;gap:7px;border-radius:4px;padding:6px 12px;font-size:14px;font-weight:700;white-space:nowrap}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.status.open{background:var(--greenbg);color:var(--green)}.status.closed{background:var(--redbg);color:var(--red-dark)}.status.unknown{background:var(--soft);color:var(--muted)}
+.map-row{margin-top:12px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.info{background:var(--soft);border:1px solid #e7eaec;border-radius:4px;padding:13px;min-width:0}.info label{display:block;color:var(--slate);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}.info strong{font-size:14px;overflow-wrap:anywhere}
+.amenities{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:560px){.amenities{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.amenity{background:var(--soft);border:1px solid #e7eaec;border-top:3px solid var(--slate);border-radius:4px;padding:12px 8px;text-align:center;min-width:0}
+.amenity.is-yes{border-top-color:var(--green)}.amenity.is-no{border-top-color:var(--red)}
+.amenity .icon{font-size:22px;line-height:1}.amenity .label{display:block;color:var(--muted);font-size:12px;margin:6px 0 4px}
+.amenity strong{font-size:14px}.yes{color:var(--green)}.no{color:var(--red-dark)}.unk{color:var(--muted)}
+.hours-list{display:grid;gap:7px}.hours-row{display:flex;justify-content:space-between;gap:10px;font-size:13px}.hours-row span:first-child{color:var(--muted)}
+.hours-row.today{font-weight:800}.hours-row.today span:first-child{color:var(--red)}
+.comments{margin-top:15px}
+.field{margin:13px 0}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:4px;padding:12px;background:#fff;color:var(--ink);min-height:46px}.field textarea{min-height:95px;resize:vertical}
+.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.field-grid .field{margin:0}
+.comment{padding:14px 0;border-bottom:1px solid var(--line)}.comment:last-child{border-bottom:0}
+.comment.reported{background:#fffbf0;margin:0 -10px;padding:14px 10px;border-radius:4px}
+.comment-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.comment strong{font-size:14px}.comment time{font-size:11px;color:var(--muted)}
+.comment p{font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+.flag{display:inline-block;font-size:11px;font-weight:700;color:var(--amber);background:var(--amberbg);border-radius:4px;padding:3px 7px}
+.comment-images{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}.comment-images img{width:100%;height:105px;object-fit:cover;border-radius:4px;background:#eef0f2}
+.file-label{display:flex;align-items:center;gap:9px;border:1px dashed #b5bfc4;border-radius:4px;padding:12px;color:var(--slate);font-weight:700;cursor:pointer}.file-label:hover{border-color:var(--red);color:var(--red)}.file-label input{display:none}
+.preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.preview-item{position:relative;width:76px;height:76px}.preview-item img{width:100%;height:100%;object-fit:cover;border-radius:4px}
+.preview-item button{position:absolute;right:-6px;top:-6px;width:25px;height:25px;border:0;border-radius:50%;background:var(--red);color:white;font-weight:800;cursor:pointer}
+.empty{color:var(--muted);font-size:14px;padding:10px 0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.comment .actions{margin-top:8px}
+.modal-backdrop{position:fixed;inset:0;background:#151518a6;display:none;align-items:flex-end;justify-content:center;padding:12px;z-index:20}
+.modal{background:#fff;border-radius:6px 6px 4px 4px;border-top:5px solid var(--red);padding:21px;width:min(580px,100%);max-height:88dvh;overflow:auto;box-shadow:0 20px 60px #0004}
+.modal h2{margin:0 0 8px;font-size:23px;font-weight:800}.modal p{color:var(--muted);font-size:13px;line-height:1.5}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.hours-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}.hours-head label{margin:0}
+.day-fields{display:grid;gap:8px}
+.day-row{display:grid;grid-template-columns:84px 1fr 1fr auto auto;gap:6px;align-items:center}.day-row>label{font-size:13px;font-weight:700}
+.day-row input[type=time]{width:100%;min-width:0;padding:10px 6px;border:1px solid var(--line);border-radius:4px}
+.day-row input[type=time]:disabled{background:var(--soft);color:#b0b8bc}
+.toggle{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;white-space:nowrap;border:1px solid var(--line);border-radius:4px;padding:8px 7px;cursor:pointer;user-select:none;background:#fff}
+.toggle input{margin:0;accent-color:var(--red)}
+.toggle.on-24{background:var(--greenbg);border-color:#b7dfc3;color:var(--green)}.toggle.on-closed{background:var(--redbg);border-color:#f3c2c8;color:var(--red-dark)}
+.toggle input{width:auto!important;min-height:0!important;height:auto;padding:0!important}
+.field .day-row input[type=time]{min-height:40px;padding:8px 5px}
+@media(max-width:620px){header{flex-wrap:wrap;gap:8px}.top-actions{width:100%}.dd{flex:1}.dd-btn{width:100%;max-width:none}.dd-panel{left:0;right:auto;width:calc(100vw - 22px)}.top-actions .btn{padding:10px 12px;min-width:44px}.lbl{display:none}}
+.ds{display:none}
+@media(max-width:520px){.day-row{grid-template-columns:28px 1fr 1fr auto auto!important;gap:5px}.dl{display:none}.ds{display:inline}.field .day-row input[type=time]{font-size:14px;padding:8px 2px}}
+.general-info{margin-top:10px;border-left:4px solid var(--slate)}
+.gate-text{display:block;white-space:pre-wrap;line-height:1.5;font-weight:600}
+.info-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}.info-head label{margin:0!important}
+.report-btn{border:0;background:none;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;padding:4px 6px;border-radius:4px;white-space:nowrap;font-family:var(--cond);font-stretch:condensed}
+.report-btn:hover{color:var(--red);background:var(--redbg)}
+.amenity{position:relative}.amenity .report-btn{position:absolute;top:3px;right:3px;padding:3px 5px}
+.flash{animation:flash 1.6s ease}@keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--red)}100%{box-shadow:0 0 0 0 transparent}}
+.bell{position:relative}
+.badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff;font-family:Arial,sans-serif}
+.bell.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+#notifCard{border-top:4px solid var(--red)}
+.notif-tools{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.notif{display:grid;grid-template-columns:36px 1fr;gap:11px;padding:13px 10px;border-bottom:1px solid var(--line);border-left:4px solid transparent}
+.notif:last-child{border-bottom:0}
+.notif.unread{background:#fdf3f4;border-left-color:var(--red)}
+.notif-icon{width:36px;height:36px;border-radius:4px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:17px}
+.notif.t-report .notif-icon,.notif.t-commentReport .notif-icon{background:var(--amberbg)}
+.notif-title{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.notif-title strong{font-family:var(--cond);font-stretch:condensed;font-size:15px}
+.notif-title time{font-size:11px;color:var(--muted);white-space:nowrap}
+.notif-meta{font-size:12px;color:var(--slate);margin-top:2px;font-weight:600}
+.notif-text{font-size:14px;line-height:1.45;margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.notif-quote{font-size:12px;color:var(--muted);border-left:3px solid var(--line);padding-left:8px;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.notif .actions{margin-top:9px}
+.hidden{display:none!important}
+.footer{background:var(--slate);color:#fff;text-align:center;font-size:13px;padding:16px 10px calc(16px + env(safe-area-inset-bottom));margin-top:10px}
+.footer span{color:#ffb3bd}
+.wide{width:100%}
+#accessGate .card{border-top:5px solid var(--red)}
+@media(min-width:700px){.modal-backdrop{align-items:center}.modal{border-radius:6px}.hero{padding:32px 28px}.hero h1{font-size:34px}}
+@media(max-width:520px){.hero::after{width:110px;right:-55px}.hero>*{max-width:88%}}
+@media(max-width:390px){header{padding-left:11px;padding-right:11px}.brand{font-size:18px}.brand small{font-size:10px}.top-actions .btn{padding:10px;font-size:13px}.info-grid{grid-template-columns:1fr}.field-grid{grid-template-columns:1fr}.day-row{grid-template-columns:62px 1fr 1fr auto auto;gap:4px}.day-row>label{font-size:12px}.day-row input[type=time]{font-size:12px;padding:9px 3px}.toggle{padding:7px 5px;font-size:11px}.comment-images img{height:88px}.amenity .label{font-size:11px}}
+</style>
+</head>
+<body>
+<div id="accessGate" style="position:fixed;inset:0;z-index:100;background:#f4f7fa;display:flex;align-items:center;justify-content:center;padding:20px">
+  <div class="card" style="width:min(420px,100%);text-align:center;padding:26px">
+    <div class="brand" style="font-size:28px;margin-bottom:14px">Depots <span>Trucker</span></div>
+    <h2 style="margin:0 0 8px">Zugang</h2>
+    <p class="muted" style="margin:0 0 18px">Bitte Passwort eingeben, um die Website zu öffnen.</p>
+    <input id="accessPassword" type="password" autocomplete="current-password" placeholder="Passwort" class="control" style="width:100%;margin-bottom:12px">
+    <button class="btn primary wide" id="accessBtn">Öffnen</button>
+    <div id="accessError" style="color:#b42318;font-size:13px;margin-top:10px;display:none">Falsches Passwort. Bitte erneut versuchen.</div>
+  </div>
+</div>
+
+<header id="appHeader" class="hidden">
+  <div class="brand">Depots <span>Trucker</span><small>Infos von Fahrern für Fahrer</small></div>
+  <div class="top-actions">
+    <div class="dd" id="depotDD">
+      <button type="button" class="dd-btn" id="ddBtn" aria-haspopup="listbox" aria-expanded="false"><span class="dd-label" id="ddLabel">Depot auswählen</span><span class="dd-caret" aria-hidden="true"></span></button>
+      <div class="dd-panel hidden" id="ddPanel">
+        <div class="dd-search"><input id="ddSearch" type="search" placeholder="Depot oder Ort suchen …" aria-label="Depot suchen" autocomplete="off"></div>
+        <ul class="dd-list" id="ddList" role="listbox" aria-label="Depots"></ul>
+      </div>
+    </div>
+    <button class="btn outline hidden bell" id="bellBtn" title="Benachrichtigungen">🔔<span class="lbl"> Meldungen</span><span class="badge hidden" id="bellBadge">0</span></button>
+    <button class="btn outline hidden" id="backupBtn" title="Datensicherung">💾<span class="lbl"> Datensicherung</span></button>
+    <button class="btn primary hidden" id="addBtn" title="Depot hinzufügen">＋<span class="lbl"> Hinzufügen</span></button>
+    <button class="btn outline" id="exitBtn" title="Abmelden">⎋<span class="lbl"> Abmelden</span></button>
+  </div>
+</header>
+
+<main id="appMain" class="hidden">
+  <section class="hero"><h1>Finden. Teilen. Weiterfahren.</h1><p>Praktische Informationen zu Depots – von Fahrern für Fahrer.</p></section>
+
+  <section class="card hidden" id="notifCard">
+    <div class="section-head"><div><h2>Benachrichtigungen</h2><div class="muted" id="notifSub">Neue Kommentare und Fehlermeldungen der Fahrer</div></div><button class="btn outline small" id="notifClose">Schließen</button></div>
+    <div class="notif-tools"><button class="chip active" data-nf="all" type="button">Alle</button><button class="chip" data-nf="unread" type="button">Ungelesen</button><button class="chip" data-nf="report" type="button">⚑ Fehlermeldungen</button><button class="chip" data-nf="comment" type="button">💬 Kommentare</button></div>
+    <div id="notifList"></div>
+    <div class="actions"><button class="btn outline small" id="notifReadAll">Alle als gelesen markieren</button><button class="btn danger small" id="notifClearRead">Gelesene löschen</button></div>
+  </section>
+
+  <section class="card" id="depotCard">
+    <div class="section-head"><h2>Depotinformationen</h2><span class="muted" id="depotCount">0 Depots</span></div>
+    <div class="filter-bar hidden" id="filterBar">
+      <div class="chips">
+        <button class="chip" data-filter="openNow" type="button">🕒 Jetzt geöffnet</button>
+        <button class="chip" data-filter="toilet" type="button">🚻 Toilette</button>
+        <button class="chip" data-filter="shower" type="button">🚿 Dusche</button>
+        <button class="chip" data-filter="ev" type="button">⚡ E-Laden</button>
+        <button class="chip" data-filter="parking" type="button">🅿️ Lkw-Parkplatz</button>
+      </div>
+    </div>
+    <div id="depotDetails"><div class="empty">Noch keine Depots vorhanden.</div></div>
+    <div class="actions hidden" id="adminActions"><button class="btn outline" id="editBtn">Depot bearbeiten</button><button class="btn danger" id="deleteDepotBtn">Depot löschen</button></div>
+  </section>
+
+  <section class="card comments">
+    <div class="section-head"><div><h2>Kommentare der Fahrer</h2><div class="muted">Erfahrungen und Hinweise teilen</div></div></div>
+    <div id="commentList" class="empty">Wähle ein Depot aus, um Kommentare zu sehen.</div>
+    <div id="commentForm" class="hidden">
+      <div class="field"><label for="visitorName">Dein Name (optional)</label><input id="visitorName" placeholder="z. B. DPD-Fahrer" maxlength="60"></div>
+      <div class="field"><label for="commentText">Kommentar hinzufügen</label><textarea id="commentText" placeholder="Schreibe deinen Hinweis zu diesem Depot …" maxlength="1500"></textarea></div>
+      <div class="field"><label>Bild zum Kommentar hinzufügen (optional)</label><label class="file-label">＋ Bilder auswählen<input id="commentImages" type="file" accept="image/*" multiple></label><div class="muted" style="margin-top:6px">Bis zu 3 Bilder pro Kommentar</div><div class="preview" id="imagePreview"></div></div>
+      <button class="btn primary wide" id="commentBtn">Kommentar veröffentlichen</button>
+    </div>
+  </section>
+  </main>
+<div class="footer hidden" id="appFooter">Depots <span>Trucker</span> · Von Fahrern für Fahrer</div>
+
+<div class="modal-backdrop" id="modal"><div class="modal">
+  <h2 id="modalTitle">Neues Depot hinzufügen</h2>
+  <p id="modalDesc"></p>
+  <div id="backupPanel" class="hidden">
+    <p>Hier kannst du deine lokalen Depotdaten sichern oder eine vorhandene Sicherung importieren.</p>
+    <div class="actions"><button class="btn outline" id="exportBtn">Daten sichern (JSON)</button><label class="btn outline">Sicherung importieren<input id="importFile" type="file" accept="application/json" style="display:none"></label></div>
+  </div>
+  <div id="depotFields" class="hidden">
+    <div class="field"><label for="newName">Depotname</label><input id="newName" placeholder="DPD Depot …"></div>
+    <div class="field"><label for="newAddress">Adresse</label><input id="newAddress" placeholder="Straße, PLZ, Stadt"></div>
+    <div class="field"><label for="newInfo">Allgemeine Informationen</label><textarea id="newInfo" maxlength="2000" placeholder="z. B. Anmeldung im Büro an Halle 1, Ansprechpartner, Hinweise zur Anfahrt, Ladezeiten, Besonderheiten …" style="min-height:120px"></textarea></div>
+    <div class="field"><label for="newGate">Toröffnung</label><textarea id="newGate" maxlength="600" placeholder="z. B. Karte am Leser links vor der Schranke. Nachts Klingel an Tor 2 drücken."></textarea></div>
+    <div class="field-grid" id="amenityFields"></div>
+    <div class="field"><div class="hours-head"><label>Öffnungszeiten – jeden Tag einzeln</label><button type="button" class="btn outline small" id="all24Btn">🕒 Alle Tage 24 h</button></div>
+      <div class="day-fields" id="dayFields"></div>
+    </div>
+  </div>
+  <div class="modal-actions"><button class="btn outline" id="cancelModal">Abbrechen</button><button class="btn primary" id="confirmModal">Speichern</button></div>
+</div></div>
+
+<div class="modal-backdrop" id="reportModal"><div class="modal">
+  <h2>⚑ Fehler melden</h2>
+  <p id="reportDesc">Was stimmt hier nicht?</p>
+  <div class="field"><label for="reportName">Dein Name (optional)</label><input id="reportName" maxlength="60" placeholder="z. B. DPD-Fahrer"></div>
+  <div class="field"><label for="reportText">Deine Anmerkung</label><textarea id="reportText" maxlength="800" placeholder="z. B. Die Toilette ist seit Wochen geschlossen."></textarea></div>
+  <div class="modal-actions"><button class="btn outline" id="reportCancel">Abbrechen</button><button class="btn primary" id="reportSend">Meldung senden</button></div>
+</div></div>
+
+<script>
+// Zugangsdaten
+const VISITOR_PASSWORD='3501';
+const MASTER_PASSWORD='Diebel123..';
+
+const DAYS=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+const AMENITIES=[
+  {key:'toilet',label:'Toilette',icon:'🚻'},
+  {key:'shower',label:'Dusche',icon:'🚿'},
+  {key:'ev',label:'E-Ladestation',icon:'⚡'},
+  {key:'parking',label:'Lkw-Parkplatz',icon:'🅿️'}
+];
+const CHOICES=['Ja','Nein','Unbekannt'];
+
+let depots=load('dt_depots',[]).map(normalize);
+let selectedId=load('dt_selected',null);
+let notifications=load('dt_notifications',[]);if(!Array.isArray(notifications))notifications=[];
+let mode='add',pendingImages=[],accessRole=null,notifOpen=false,notifFilter='all',reportCtx=null;
+const filters={openNow:false,toilet:false,shower:false,ev:false,parking:false};
+
+const $=id=>document.getElementById(id);
+function load(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
+function save(){
+  try{localStorage.setItem('dt_depots',JSON.stringify(depots));localStorage.setItem('dt_selected',JSON.stringify(selectedId));localStorage.setItem('dt_notifications',JSON.stringify(notifications));return true}
+  catch(err){alert('Speichern im Browser fehlgeschlagen. Möglicherweise ist der Speicher voll. Bitte entferne einige Bilder oder exportiere deine Daten.');return false}
+}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function safeImg(src){return typeof src==='string'&&/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(src)?src:''}
+function choice(v){return CHOICES.includes(v)?v:'Unbekannt'}
+function normalize(d){
+  const out={...d,name:String(d.name||'Ohne Namen'),address:String(d.address||''),gate:String(d.gate??'').trim(),info:String(d.info??'').trim(),
+    hours:Array.isArray(d.hours)?d.hours:[],
+    comments:Array.isArray(d.comments)?d.comments.map(c=>({...c,images:(c.images||[]).map(safeImg).filter(Boolean)})):[]};
+  AMENITIES.forEach(a=>out[a.key]=choice(d[a.key]));
+  return out;
+}
+function current(){return depots.find(d=>d.id===selectedId)}
+
+/* ---------- Öffnungszeiten ---------- */
+function toMin(t){return /^\d{2}:\d{2}$/.test(t||'')?(+t.slice(0,2))*60+(+t.slice(3)):null}
+function dayIndex(date){return (date.getDay()+6)%7}
+function hasHours(d){return d.hours.some(h=>h&&(h.closed||h.allDay||(h.from&&h.to)))}
+function isOpenAt(d,date=new Date()){
+  if(!hasHours(d))return null;
+  const now=date.getHours()*60+date.getMinutes(),t=dayIndex(date),y=(t+6)%7;
+  const h=d.hours[t],hy=d.hours[y];
+  if(h&&!h.closed&&h.allDay)return true;
+  if(h&&!h.closed){const f=toMin(h.from),e=toMin(h.to);
+    if(f!==null&&e!==null){
+      if(f===e)return true;                 // 24 Stunden
+      if(f<e&&now>=f&&now<e)return true;    // normal
+      if(f>e&&now>=f)return true;           // über Mitternacht, heutiger Teil
+    }}
+  if(hy&&!hy.closed&&!hy.allDay){const f=toMin(hy.from),e=toMin(hy.to);
+    if(f!==null&&e!==null&&f>e&&now<e)return true;}   // Nachtschicht vom Vortag
+  return false;
+}
+function hoursText(h){
+  if(!h)return '—';
+  if(h.closed)return 'Geschlossen';
+  if(h.allDay)return '24 Stunden';
+  const f=toMin(h.from),e=toMin(h.to);
+  if(f===null||e===null)return '—';
+  if(f===e)return '24 Stunden';
+  return `${h.from} – ${h.to}${f>e?' (+1)':''}`;
+}
+
+/* ---------- Filter ---------- */
+function filtersActive(){return filters.openNow||AMENITIES.some(a=>filters[a.key])}
+function matches(d){
+  if(filters.openNow&&isOpenAt(d)!==true)return false;
+  return AMENITIES.every(a=>!filters[a.key]||d[a.key]==='Ja');
+}
+function applyFilters(){
+  const list=depots.filter(matches);
+  if(!list.some(d=>d.id===selectedId))selectedId=list[0]?.id??(filtersActive()?null:selectedId);
+  save();render();
+}
+
+/* ---------- Rendering ---------- */
+function render(){renderDropdown();renderDetails();renderComments();renderNotifs()}
+
+function renderDropdown(){
+  const list=depots.filter(matches),d=current();
+  $('ddLabel').textContent=d?d.name:'Depot auswählen';
+  $('ddBtn').classList.toggle('placeholder',!d);
+  if(!$('ddPanel').classList.contains('hidden'))renderDDList();
+  $('depotCount').textContent=filtersActive()?`${list.length} von ${depots.length} Depots`:`${depots.length} Depots`;
+  $('filterBar').classList.toggle('hidden',!depots.length);
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',!!filters[c.dataset.filter]));
+}
+
+const FIELD_LABELS={general:'Name / Adresse',toilet:'Toilette',shower:'Dusche',ev:'E-Ladestation',parking:'Lkw-Parkplatz',hours:'Öffnungszeiten',gate:'Toröffnung',info:'Allgemeine Informationen',comment:'Kommentar'};
+function rb(field,text='⚑ Fehler melden'){return accessRole==='master'?'':`<button type="button" class="report-btn" data-report="${field}" title="Fehler bei „${FIELD_LABELS[field]}“ melden">${text}</button>`}
+function renderDetails(){
+  const d=current();
+  $('adminActions').classList.toggle('hidden',!d||accessRole!=='master');
+  if(!d){
+    const msg=!depots.length?'Noch keine Depots vorhanden.'+(accessRole==='master'?' Füge oben das erste Depot hinzu.':'')
+      :filtersActive()&&!depots.some(matches)?'Kein Depot passt zu deiner Suche.':'Bitte wähle ein Depot aus.';
+    $('depotDetails').innerHTML=`<div class="empty">${msg}</div>`;return;
+  }
+  const open=isOpenAt(d),today=dayIndex(new Date());
+  const status=open===null?'<span class="status unknown">Zeiten unbekannt</span>':open?'<span class="status open">Jetzt geöffnet</span>':'<span class="status closed">Jetzt geschlossen</span>';
+  const mapUrl='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.address||d.name);
+  $('depotDetails').innerHTML=`
+    <div class="depot-top" data-field="general"><div><div class="depot-name">${esc(d.name)}</div><div class="address">${esc(d.address)||'Keine Adresse hinterlegt'}</div></div>${status}</div>
+    <div class="map-row actions" style="margin-top:12px"><a class="btn outline" href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 In Google Maps öffnen</a>${rb('general','⚑ Fehler bei Name/Adresse melden')}</div>
+    <div class="amenities">${AMENITIES.map(a=>{const v=d[a.key];const cls=v==='Ja'?'yes':v==='Nein'?'no':'unk';
+      return `<div class="amenity is-${cls}" data-field="${a.key}">${rb(a.key,'⚑')}<div class="icon">${a.icon}</div><span class="label">${a.label}</span><strong class="${cls}">${v==='Unbekannt'?'Unbekannt':esc(v)}</strong></div>`}).join('')}</div>
+    <div class="info-grid">
+      <div class="info" data-field="hours"><div class="info-head"><label>Öffnungszeiten</label>${rb('hours')}</div><div class="hours-list">${DAYS.map((day,i)=>`<div class="hours-row ${i===today?'today':''}"><span>${day}${i===today?' (heute)':''}</span><strong>${esc(hoursText(d.hours[i]))}</strong></div>`).join('')}</div></div>
+      <div class="info" data-field="gate"><div class="info-head"><label>Toröffnung</label>${rb('gate')}</div><span class="gate-text">${d.gate?esc(d.gate):'<span class="muted">Keine Angabe</span>'}</span></div>
+    </div>
+    ${d.info||accessRole==='master'?`<div class="info general-info" data-field="info"><div class="info-head"><label>ℹ️ Allgemeine Informationen</label>${d.info?rb('info'):''}</div>${d.info?`<span class="gate-text" style="font-weight:400">${esc(d.info)}</span>`:'<span class="muted">Noch keine allgemeinen Informationen. Über „Depot bearbeiten“ hinzufügen.</span>'}</div>`:''}`;
+}
+
+function renderComments(){
+  const d=current();
+  $('commentForm').classList.toggle('hidden',!d);
+  if(!d){$('commentList').innerHTML='Wähle ein Depot aus, um Kommentare zu sehen.';$('commentList').className='empty';return}
+  $('commentList').className='';
+  if(!d.comments.length){$('commentList').innerHTML='<div class="empty">Noch keine Kommentare. Teile als Erster deine Erfahrung.</div>';return}
+  const isMaster=accessRole==='master';
+  $('commentList').innerHTML=d.comments.map((c,i)=>{
+    const imgs=(c.images||[]).map(safeImg).filter(Boolean);
+    let buttons='';
+    if(isMaster){
+      if(c.reported)buttons+=`<button class="btn outline small" data-action="unreport" data-i="${i}">Meldung aufheben</button>`;
+      buttons+=`<button class="btn danger small" data-action="delete" data-i="${i}">Kommentar löschen</button>`;
+    }else if(!c.reported){
+      buttons=`<button class="btn outline small" data-action="report" data-i="${i}">⚑ Melden</button>`;
+    }
+    return `<article class="comment ${c.reported?'reported':''}">
+      <div class="comment-top"><strong>${esc(c.name||'Besucher')}</strong><time>${esc(c.date||'')}</time></div>
+      ${c.reported?'<span class="flag">⚑ Gemeldet – wird geprüft</span>':''}
+      ${c.text?`<p>${esc(c.text)}</p>`:''}
+      ${imgs.length?`<div class="comment-images">${imgs.map(src=>`<img src="${esc(src)}" alt="Bild zum Kommentar" loading="lazy">`).join('')}</div>`:''}
+      ${buttons?`<div class="actions">${buttons}</div>`:''}
+    </article>`}).join('');
+}
+
+/* ---------- Zugang ---------- */
+function enterApp(role){
+  accessRole=role;
+  $('accessGate').classList.add('hidden');['appHeader','appMain','appFooter'].forEach(id=>$(id).classList.remove('hidden'));
+  ['addBtn','backupBtn','bellBtn'].forEach(id=>$(id).classList.toggle('hidden',role!=='master'));
+  render();
+}
+function tryAccess(){
+  const v=$('accessPassword').value;
+  if(v===VISITOR_PASSWORD)enterApp('visitor');
+  else if(v===MASTER_PASSWORD)enterApp('master');
+  else{$('accessError').style.display='block';$('accessPassword').value='';$('accessPassword').focus()}
+}
+$('accessBtn').onclick=tryAccess;
+$('accessPassword').addEventListener('keydown',e=>{if(e.key==='Enter')tryAccess()});
+$('exitBtn').onclick=()=>{accessRole=null;notifOpen=false;closeReport();closeModal();closeDD();['appHeader','appMain','appFooter'].forEach(id=>$(id).classList.add('hidden'));$('accessGate').classList.remove('hidden');$('accessPassword').value='';$('accessError').style.display='none'};
+
+/* ---------- Auswahl & Filter ---------- */
+/* ---------- Depot-Auswahl mit Suche ---------- */
+let ddItems=[],ddActive=-1;
+function renderDDList(){
+  const q=$('ddSearch').value.trim().toLowerCase();
+  ddItems=depots.filter(matches).filter(d=>!q||(d.name+' '+d.address).toLowerCase().includes(q));
+  if(ddActive>=ddItems.length)ddActive=ddItems.length-1;
+  if(!ddItems.length){
+    $('ddList').innerHTML=`<li class="dd-empty">${!depots.length?'Noch keine Depots vorhanden.':q?'Kein Depot gefunden.':'Kein Depot passt zu den Filtern.'}</li>`;return;
+  }
+  $('ddList').innerHTML=ddItems.map((d,i)=>{const o=isOpenAt(d);
+    return `<li role="option" class="dd-item ${d.id===selectedId?'selected':''} ${i===ddActive?'active':''}" data-i="${i}" aria-selected="${d.id===selectedId}">
+      <span class="dd-dot ${o===null?'unk':o?'open':'closed'}" title="${o===null?'Zeiten unbekannt':o?'Jetzt geöffnet':'Jetzt geschlossen'}"></span>
+      <span class="dd-text"><strong>${esc(d.name)}</strong><small>${esc(d.address)||'Keine Adresse'}</small></span>
+    </li>`}).join('');
+  $('ddList').querySelector('.active')?.scrollIntoView({block:'nearest'});
+}
+function openDD(){
+  $('ddPanel').classList.remove('hidden');$('ddBtn').setAttribute('aria-expanded','true');$('depotDD').classList.add('open');
+  $('ddSearch').value='';ddActive=-1;renderDDList();
+  setTimeout(()=>$('ddSearch').focus(),0);
+}
+function closeDD(){$('ddPanel').classList.add('hidden');$('ddBtn').setAttribute('aria-expanded','false');$('depotDD').classList.remove('open')}
+function pickDD(i){const d=ddItems[i];if(!d)return;selectedId=d.id;closeDD();save();render()}
+$('ddBtn').onclick=()=>$('ddPanel').classList.contains('hidden')?openDD():closeDD();
+$('ddSearch').addEventListener('input',()=>{ddActive=0;renderDDList()});
+$('ddList').addEventListener('click',e=>{const li=e.target.closest('.dd-item');if(li)pickDD(+li.dataset.i)});
+$('ddSearch').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();ddActive=Math.min(ddItems.length-1,ddActive+1);renderDDList()}
+  else if(e.key==='ArrowUp'){e.preventDefault();ddActive=Math.max(0,ddActive-1);renderDDList()}
+  else if(e.key==='Enter'){e.preventDefault();pickDD(ddActive<0?0:ddActive)}
+  else if(e.key==='Escape'){closeDD();$('ddBtn').focus()}
+});
+document.addEventListener('click',e=>{if(!$('depotDD').contains(e.target))closeDD()});
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{filters[c.dataset.filter]=!filters[c.dataset.filter];applyFilters()});
+
+/* ---------- Master-Dialog ---------- */
+function buildAmenityFields(d){
+  $('amenityFields').innerHTML=AMENITIES.map(a=>`<div class="field"><label for="new_${a.key}">${a.icon} ${a.label}</label><select id="new_${a.key}">${CHOICES.map(c=>`<option ${choice(d?.[a.key])===c?'selected':''}>${c}</option>`).join('')}</select></div>`).join('');
+}
+function buildDays(hours){
+  $('dayFields').innerHTML=DAYS.map((day,i)=>{const h=hours?.[i]||{};
+    return `<div class="day-row"><label><span class="dl">${day}</span><span class="ds">${day.slice(0,2)}</span></label><input type="time" id="from${i}" value="${esc(h.from||'08:00')}" aria-label="${day} von"><input type="time" id="to${i}" value="${esc(h.to||'17:00')}" aria-label="${day} bis"><label class="toggle" id="t24_${i}"><input type="checkbox" id="allDay${i}" ${h.allDay&&!h.closed?'checked':''}> 24 h</label><label class="toggle" id="tcl_${i}"><input type="checkbox" id="closed${i}" ${h.closed?'checked':''}> zu</label></div>`}).join('');
+  DAYS.forEach((_,i)=>syncDay(i));
+}
+function syncDay(i,changed){
+  const a=$('allDay'+i),c=$('closed'+i);
+  if(changed==='allDay'&&a.checked)c.checked=false;
+  if(changed==='closed'&&c.checked)a.checked=false;
+  const off=a.checked||c.checked;
+  $('from'+i).disabled=off;$('to'+i).disabled=off;
+  $('t24_'+i).classList.toggle('on-24',a.checked);$('tcl_'+i).classList.toggle('on-closed',c.checked);
+}
+$('dayFields').addEventListener('change',e=>{const m=e.target.id.match(/^(allDay|closed)(\d)$/);if(m)syncDay(+m[2],m[1])});
+$('all24Btn').onclick=()=>{const all=DAYS.every((_,i)=>$('allDay'+i).checked);DAYS.forEach((_,i)=>{$('allDay'+i).checked=!all;syncDay(i,'allDay')});$('all24Btn').textContent=all?'🕒 Alle Tage 24 h':'↺ 24 h zurücksetzen'};
+function openPanel(kind){
+  if(accessRole!=='master')return;
+  const d=kind==='edit'?current():null;
+  if(kind==='edit'&&!d)return;
+  mode=kind;
+  $('backupPanel').classList.toggle('hidden',kind!=='backup');
+  $('depotFields').classList.toggle('hidden',kind==='backup');
+  $('confirmModal').classList.toggle('hidden',kind==='backup');
+  $('modalTitle').textContent=kind==='backup'?'Datensicherung':kind==='edit'?'Depot bearbeiten':'Neues Depot hinzufügen';
+  $('modalDesc').textContent=kind==='backup'?'Sicherung herunterladen oder vorhandene Daten importieren.':'Depotinformationen, Ausstattung und tägliche Öffnungszeiten eingeben.';
+  $('confirmModal').textContent=kind==='edit'?'Änderungen speichern':'Depot hinzufügen';
+  if(kind!=='backup'){
+    $('newName').value=d?.name||'';$('newAddress').value=d?.address||'';$('newGate').value=d?.gate||'';$('newInfo').value=d?.info||'';
+    buildAmenityFields(d);buildDays(d?.hours);
+    $('all24Btn').textContent=DAYS.every((_,i)=>$('allDay'+i).checked)?'↺ 24 h zurücksetzen':'🕒 Alle Tage 24 h';
+  }
+  $('modal').style.display='flex';
+}
+function closeModal(){$('modal').style.display='none'}
+$('backupBtn').onclick=()=>openPanel('backup');
+$('addBtn').onclick=()=>openPanel('add');
+$('editBtn').onclick=()=>openPanel('edit');
+$('cancelModal').onclick=closeModal;
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
+
+$('confirmModal').onclick=()=>{
+  const name=$('newName').value.trim();
+  if(!name){alert('Bitte Depotnamen eingeben.');return}
+  const hours=DAYS.map((_,i)=>({from:$('from'+i).value,to:$('to'+i).value,allDay:$('allDay'+i).checked,closed:$('closed'+i).checked}));
+  const missing=hours.findIndex(h=>!h.closed&&!h.allDay&&(!h.from||!h.to));
+  if(missing>-1){alert(`Bitte Zeiten für ${DAYS[missing]} eingeben oder „24 h“ bzw. „zu“ wählen.`);return}
+  const data={name,address:$('newAddress').value.trim(),gate:$('newGate').value.trim(),info:$('newInfo').value.trim(),hours};
+  AMENITIES.forEach(a=>data[a.key]=$('new_'+a.key).value);
+  if(mode==='add'){const d=normalize({id:Date.now(),...data,comments:[]});depots.push(d);selectedId=d.id}
+  else Object.assign(current(),data);
+  save();closeModal();render();
+};
+
+$('deleteDepotBtn').onclick=()=>{
+  if(accessRole!=='master'||!current())return;
+  if(!confirm('Dieses Depot und alle zugehörigen Kommentare löschen?'))return;
+  depots=depots.filter(d=>d.id!==selectedId);selectedId=depots[0]?.id??null;save();render();
+};
+
+/* ---------- Kommentare ---------- */
+$('commentImages').onchange=async e=>{
+  pendingImages=[];
+  for(const file of [...e.target.files].slice(0,3)){
+    if(!file.type.startsWith('image/'))continue;
+    try{pendingImages.push(await resizeImage(file))}catch{alert('Ein Bild konnte nicht gelesen werden.')}
+  }
+  showPreview();
+};
+function resizeImage(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const max=1100,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.78))};img.onerror=reject;img.src=reader.result};reader.onerror=reject;reader.readAsDataURL(file)})}
+function showPreview(){$('imagePreview').innerHTML=pendingImages.map((src,i)=>`<div class="preview-item"><img src="${esc(src)}" alt=""><button type="button" data-remove="${i}" aria-label="Bild entfernen">×</button></div>`).join('')}
+$('imagePreview').addEventListener('click',e=>{const i=e.target.dataset.remove;if(i!==undefined){pendingImages.splice(+i,1);showPreview()}});
+
+$('commentBtn').onclick=()=>{
+  const d=current(),text=$('commentText').value.trim();
+  if(!d)return;
+  if(!text&&!pendingImages.length){alert('Bitte Kommentartext oder Bild hinzufügen.');return}
+  d.comments.unshift({name:$('visitorName').value.trim()||'Besucher',date:new Date().toLocaleString('de-DE'),text,images:[...pendingImages],reported:false});
+  const nc=d.comments[0];
+  if(accessRole!=='master')notify({type:'comment',depotId:d.id,by:nc.name,text:nc.text,images:nc.images.length});
+  if(!save()){d.comments.shift();if(accessRole!=='master')notifications.shift();return}
+  $('commentText').value='';$('visitorName').value='';$('commentImages').value='';pendingImages=[];showPreview();renderComments();
+};
+
+$('commentList').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-action]');if(!btn)return;
+  const d=current(),i=+btn.dataset.i,c=d?.comments[i];if(!c)return;
+  const action=btn.dataset.action;
+  if(action==='report'){openReport('comment',i);return}
+  else if(action==='unreport'&&accessRole==='master')c.reported=false;
+  else if(action==='delete'&&accessRole==='master'){if(!confirm('Diesen Kommentar löschen?'))return;d.comments.splice(i,1)}
+  else return;
+  save();renderComments();
+});
+
+/* ---------- Fehler melden (Fahrer) ---------- */
+function openReport(field,commentIndex){
+  const d=current();if(!d)return;
+  reportCtx={field,commentIndex,depotId:d.id};
+  const c=field==='comment'?d.comments[commentIndex]:null;
+  $('reportDesc').textContent=field==='comment'
+    ?`Kommentar von ${c?.name||'Besucher'} bei ${d.name} melden. Was ist falsch oder unpassend?`
+    :`Bereich „${FIELD_LABELS[field]}“ bei ${d.name}. Beschreibe kurz, was nicht stimmt.`;
+  $('reportText').value='';$('reportModal').style.display='flex';setTimeout(()=>$('reportText').focus(),0);
+}
+function closeReport(){$('reportModal').style.display='none';reportCtx=null}
+$('reportCancel').onclick=closeReport;
+$('reportModal').addEventListener('click',e=>{if(e.target===$('reportModal'))closeReport()});
+$('reportSend').onclick=()=>{
+  if(!reportCtx)return;
+  const text=$('reportText').value.trim();
+  if(!text){alert('Bitte kurz beschreiben, was nicht stimmt.');$('reportText').focus();return}
+  const d=depots.find(x=>x.id===reportCtx.depotId);if(!d)return closeReport();
+  const by=$('reportName').value.trim()||'Besucher';
+  if(reportCtx.field==='comment'){
+    const c=d.comments[reportCtx.commentIndex];if(!c)return closeReport();
+    c.reported=true;
+    notify({type:'commentReport',depotId:d.id,field:'comment',by,text,quote:(c.name||'Besucher')+': '+(c.text||'[nur Bild]'),commentDate:c.date});
+  }else{
+    notify({type:'report',depotId:d.id,field:reportCtx.field,by,text});
+  }
+  save();closeReport();renderComments();
+  alert('Danke! Deine Meldung wurde an das Team weitergeleitet.');
+};
+$('depotDetails').addEventListener('click',e=>{const b=e.target.closest('[data-report]');if(b)openReport(b.dataset.report)});
+
+/* ---------- Benachrichtigungen (Master) ---------- */
+function notify(n){
+  const d=depots.find(x=>x.id===n.depotId);
+  notifications.unshift({id:Date.now()+Math.random(),date:new Date().toLocaleString('de-DE'),read:false,depotName:d?.name||'',...n});
+  if(notifications.length>300)notifications.length=300;
+}
+const NOTIF_TYPES={
+  comment:{icon:'💬',title:'Neuer Kommentar'},
+  report:{icon:'⚑',title:'Fehlermeldung'},
+  commentReport:{icon:'🚩',title:'Kommentar gemeldet'}
+};
+function renderNotifs(){
+  const isMaster=accessRole==='master';
+  const unread=notifications.filter(n=>!n.read).length;
+  $('bellBadge').textContent=unread>99?'99+':unread;
+  $('bellBadge').classList.toggle('hidden',!isMaster||!unread);
+  $('bellBtn').classList.toggle('active',notifOpen);
+  $('notifCard').classList.toggle('hidden',!isMaster||!notifOpen);
+  if(!isMaster||!notifOpen)return;
+  $('notifSub').textContent=unread?`${unread} ungelesen · ${notifications.length} insgesamt`:'Alles gelesen';
+  document.querySelectorAll('[data-nf]').forEach(c=>c.classList.toggle('active',c.dataset.nf===notifFilter));
+  const list=notifications.filter(n=>notifFilter==='all'||(notifFilter==='unread'&&!n.read)||(notifFilter==='report'&&n.type!=='comment')||(notifFilter==='comment'&&n.type==='comment'));
+  if(!list.length){$('notifList').innerHTML='<div class="empty">Keine Benachrichtigungen.</div>';return}
+  $('notifList').innerHTML=list.map(n=>{
+    const t=NOTIF_TYPES[n.type]||{icon:'🔔',title:'Hinweis'};
+    const depot=depots.find(x=>x.id===n.depotId);
+    const title=n.type==='report'?`${t.title}: ${FIELD_LABELS[n.field]||'Allgemein'}`:t.title;
+    return `<div class="notif t-${esc(n.type)} ${n.read?'':'unread'}">
+      <div class="notif-icon">${t.icon}</div>
+      <div><div class="notif-title"><strong>${esc(title)}</strong><time>${esc(n.date)}</time></div>
+        <div class="notif-meta">${esc(depot?.name||n.depotName||'Gelöschtes Depot')} · von ${esc(n.by||'Besucher')}${n.images?` · ${n.images} Bild${n.images>1?'er':''}`:''}</div>
+        ${n.text?`<p class="notif-text">${esc(n.text)}</p>`:''}
+        ${n.quote?`<div class="notif-quote">${esc(n.quote)}</div>`:''}
+        <div class="actions">
+          ${depot?`<button class="btn primary small" data-n="open" data-id="${n.id}">Zum Depot</button>`:''}
+          <button class="btn outline small" data-n="toggle" data-id="${n.id}">${n.read?'Als ungelesen markieren':'Gelesen'}</button>
+          <button class="btn danger small" data-n="del" data-id="${n.id}">Löschen</button>
+        </div></div></div>`}).join('');
+}
+$('bellBtn').onclick=()=>{notifOpen=!notifOpen;renderNotifs();if(notifOpen)$('notifCard').scrollIntoView({behavior:'smooth',block:'start'})};
+$('notifClose').onclick=()=>{notifOpen=false;renderNotifs()};
+document.querySelectorAll('[data-nf]').forEach(c=>c.onclick=()=>{notifFilter=c.dataset.nf;renderNotifs()});
+$('notifReadAll').onclick=()=>{notifications.forEach(n=>n.read=true);save();renderNotifs()};
+$('notifClearRead').onclick=()=>{if(!notifications.some(n=>n.read))return;if(!confirm('Alle gelesenen Benachrichtigungen löschen?'))return;notifications=notifications.filter(n=>!n.read);save();renderNotifs()};
+$('notifList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-n]');if(!b||accessRole!=='master')return;
+  const n=notifications.find(x=>String(x.id)===b.dataset.id);if(!n)return;
+  if(b.dataset.n==='toggle')n.read=!n.read;
+  else if(b.dataset.n==='del')notifications=notifications.filter(x=>x!==n);
+  else if(b.dataset.n==='open'){
+    n.read=true;selectedId=n.depotId;
+    Object.keys(filters).forEach(k=>filters[k]=false);
+    save();render();
+    const target=n.type==='report'?document.querySelector(`#depotDetails [data-field="${n.field}"]`):n.type==='commentReport'?document.querySelector('.comment.reported'):document.querySelector('#commentList .comment');
+    const el=target||$('depotCard');
+    el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
+    return;
+  }
+  save();renderNotifs();
+});
+
+/* ---------- Datensicherung ---------- */
+$('exportBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify({depots,selectedId,notifications},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='depots-trucker-sicherung.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('importFile').onchange=async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(!Array.isArray(data.depots))throw new Error('Ungültige Datei');
+    depots=data.depots.filter(d=>d&&typeof d==='object').map(normalize);
+    selectedId=depots.some(d=>d.id===data.selectedId)?data.selectedId:depots[0]?.id??null;
+    if(Array.isArray(data.notifications))notifications=data.notifications.filter(n=>n&&typeof n==='object');
+    save();render();closeModal();alert('Sicherung erfolgreich importiert.');
+  }catch(err){alert('Die Sicherungsdatei konnte nicht gelesen werden.')}
+  e.target.value='';
+};
+
+// Status „Jetzt geöffnet“ jede Minute aktualisieren
+setInterval(()=>{if(accessRole&&$('modal').style.display!=='flex')renderDetails()},60000);
+</script>
+</body></html>
