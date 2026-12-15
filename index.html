@@ -75,6 +75,11 @@ main{max-width:900px;margin:0 auto;padding:18px 14px 30px}
 .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.field-grid .field{margin:0}
 .comment{padding:14px 0;border-bottom:1px solid var(--line)}.comment:last-child{border-bottom:0}
 .comment.reported{background:#fffbf0;margin:0 -10px;padding:14px 10px;border-radius:4px}
+.comment.pending{background:#f3f6f8;margin:0 -10px;padding:14px 10px 14px 12px;border-radius:4px;border-left:4px solid var(--slate)}
+.flag.wait{color:var(--slate);background:#e3eaee}
+.btn.ok{background:var(--green);color:#fff}.btn.ok:hover{background:#156a2e}
+.notice{background:var(--greenbg);color:var(--green);border-radius:4px;padding:12px 14px;font-size:14px;font-weight:600;margin-top:12px;line-height:1.45}
+.decision{font-size:13px;font-weight:700;margin-top:8px}.decision.ok{color:var(--green)}.decision.no{color:var(--red-dark)}
 .comment-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.comment strong{font-size:14px}.comment time{font-size:11px;color:var(--muted)}
 .comment p{font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
 .flag{display:inline-block;font-size:11px;font-weight:700;color:var(--amber);background:var(--amberbg);border-radius:4px;padding:3px 7px}
@@ -172,7 +177,7 @@ main{max-width:900px;margin:0 auto;padding:18px 14px 30px}
 
   <section class="card hidden" id="notifCard">
     <div class="section-head"><div><h2>Benachrichtigungen</h2><div class="muted" id="notifSub">Neue Kommentare und Fehlermeldungen der Fahrer</div></div><button class="btn outline small" id="notifClose">Schließen</button></div>
-    <div class="notif-tools"><button class="chip active" data-nf="all" type="button">Alle</button><button class="chip" data-nf="unread" type="button">Ungelesen</button><button class="chip" data-nf="report" type="button">⚑ Fehlermeldungen</button><button class="chip" data-nf="comment" type="button">💬 Kommentare</button></div>
+    <div class="notif-tools"><button class="chip active" data-nf="all" type="button">Alle</button><button class="chip" data-nf="unread" type="button">Ungelesen</button><button class="chip" data-nf="report" type="button">⚑ Fehlermeldungen</button><button class="chip" data-nf="pending" type="button">⏳ Zur Freigabe</button><button class="chip" data-nf="comment" type="button">💬 Kommentare</button></div>
     <div id="notifList"></div>
     <div class="actions"><button class="btn outline small" id="notifReadAll">Alle als gelesen markieren</button><button class="btn danger small" id="notifClearRead">Gelesene löschen</button></div>
   </section>
@@ -199,7 +204,8 @@ main{max-width:900px;margin:0 auto;padding:18px 14px 30px}
       <div class="field"><label for="visitorName">Dein Name (optional)</label><input id="visitorName" placeholder="z. B. DPD-Fahrer" maxlength="60"></div>
       <div class="field"><label for="commentText">Kommentar hinzufügen</label><textarea id="commentText" placeholder="Schreibe deinen Hinweis zu diesem Depot …" maxlength="1500"></textarea></div>
       <div class="field"><label>Bild zum Kommentar hinzufügen (optional)</label><label class="file-label">＋ Bilder auswählen<input id="commentImages" type="file" accept="image/*" multiple></label><div class="muted" style="margin-top:6px">Bis zu 3 Bilder pro Kommentar</div><div class="preview" id="imagePreview"></div></div>
-      <button class="btn primary wide" id="commentBtn">Kommentar veröffentlichen</button>
+      <button class="btn primary wide" id="commentBtn">Kommentar senden</button>
+      <div class="notice hidden" id="commentNotice">✓ Danke! Dein Kommentar wurde gesendet und erscheint, sobald er vom Team geprüft und freigegeben wurde.</div>
     </div>
   </section>
   </main>
@@ -271,10 +277,11 @@ function save(){
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function safeImg(src){return typeof src==='string'&&/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(src)?src:''}
 function choice(v){return CHOICES.includes(v)?v:'Unbekannt'}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function normalize(d){
   const out={...d,name:String(d.name||'Ohne Namen'),address:String(d.address||''),gate:String(d.gate??'').trim(),info:String(d.info??'').trim(),
     hours:Array.isArray(d.hours)?d.hours:[],
-    comments:Array.isArray(d.comments)?d.comments.map(c=>({...c,images:(c.images||[]).map(safeImg).filter(Boolean)})):[]};
+    comments:Array.isArray(d.comments)?d.comments.map(c=>({...c,id:c.id||uid(),status:c.status==='pending'?'pending':'approved',images:(c.images||[]).map(safeImg).filter(Boolean)})):[]};
   AMENITIES.forEach(a=>out[a.key]=choice(d[a.key]));
   return out;
 }
@@ -364,20 +371,25 @@ function renderComments(){
   $('commentForm').classList.toggle('hidden',!d);
   if(!d){$('commentList').innerHTML='Wähle ein Depot aus, um Kommentare zu sehen.';$('commentList').className='empty';return}
   $('commentList').className='';
-  if(!d.comments.length){$('commentList').innerHTML='<div class="empty">Noch keine Kommentare. Teile als Erster deine Erfahrung.</div>';return}
   const isMaster=accessRole==='master';
+  if(!d.comments.some(c=>isMaster||c.status==='approved')){$('commentList').innerHTML='<div class="empty">Noch keine Kommentare. Teile als Erster deine Erfahrung.</div>';return}
   $('commentList').innerHTML=d.comments.map((c,i)=>{
+    if(!isMaster&&c.status!=='approved')return '';
     const imgs=(c.images||[]).map(safeImg).filter(Boolean);
+    const pending=c.status==='pending';
     let buttons='';
-    if(isMaster){
+    if(isMaster&&pending){
+      buttons=`<button class="btn ok small" data-action="approve" data-i="${i}">✓ Freigeben</button><button class="btn danger small" data-action="reject" data-i="${i}">✕ Ablehnen</button>`;
+    }else if(isMaster){
       if(c.reported)buttons+=`<button class="btn outline small" data-action="unreport" data-i="${i}">Meldung aufheben</button>`;
       buttons+=`<button class="btn danger small" data-action="delete" data-i="${i}">Kommentar löschen</button>`;
     }else if(!c.reported){
       buttons=`<button class="btn outline small" data-action="report" data-i="${i}">⚑ Melden</button>`;
     }
-    return `<article class="comment ${c.reported?'reported':''}">
+    return `<article class="comment ${pending?'pending':c.reported?'reported':''}" data-cid="${esc(c.id)}">
       <div class="comment-top"><strong>${esc(c.name||'Besucher')}</strong><time>${esc(c.date||'')}</time></div>
-      ${c.reported?'<span class="flag">⚑ Gemeldet – wird geprüft</span>':''}
+      ${pending?'<span class="flag wait">⏳ Wartet auf Freigabe – nur für dich sichtbar</span>':''}
+      ${c.reported&&!pending?'<span class="flag">⚑ Gemeldet – wird geprüft</span>':''}
       ${c.text?`<p>${esc(c.text)}</p>`:''}
       ${imgs.length?`<div class="comment-images">${imgs.map(src=>`<img src="${esc(src)}" alt="Bild zum Kommentar" loading="lazy">`).join('')}</div>`:''}
       ${buttons?`<div class="actions">${buttons}</div>`:''}
@@ -533,11 +545,13 @@ $('commentBtn').onclick=()=>{
   const d=current(),text=$('commentText').value.trim();
   if(!d)return;
   if(!text&&!pendingImages.length){alert('Bitte Kommentartext oder Bild hinzufügen.');return}
-  d.comments.unshift({name:$('visitorName').value.trim()||'Besucher',date:new Date().toLocaleString('de-DE'),text,images:[...pendingImages],reported:false});
+  const isMaster=accessRole==='master';
+  d.comments.unshift({id:uid(),status:isMaster?'approved':'pending',name:$('visitorName').value.trim()||(isMaster?'Team Depots Trucker':'Besucher'),date:new Date().toLocaleString('de-DE'),text,images:[...pendingImages],reported:false});
   const nc=d.comments[0];
-  if(accessRole!=='master')notify({type:'comment',depotId:d.id,by:nc.name,text:nc.text,images:nc.images.length});
-  if(!save()){d.comments.shift();if(accessRole!=='master')notifications.shift();return}
+  if(!isMaster)notify({type:'comment',depotId:d.id,commentId:nc.id,by:nc.name,text:nc.text,images:nc.images.length});
+  if(!save()){d.comments.shift();if(!isMaster)notifications.shift();return}
   $('commentText').value='';$('visitorName').value='';$('commentImages').value='';pendingImages=[];showPreview();renderComments();
+  if(!isMaster){$('commentNotice').classList.remove('hidden');clearTimeout(window.__nt);window.__nt=setTimeout(()=>$('commentNotice').classList.add('hidden'),8000)}
 };
 
 $('commentList').addEventListener('click',e=>{
@@ -545,6 +559,7 @@ $('commentList').addEventListener('click',e=>{
   const d=current(),i=+btn.dataset.i,c=d?.comments[i];if(!c)return;
   const action=btn.dataset.action;
   if(action==='report'){openReport('comment',i);return}
+  if((action==='approve'||action==='reject')&&accessRole==='master'){moderate(d.id,c.id,action==='approve');return}
   else if(action==='unreport'&&accessRole==='master')c.reported=false;
   else if(action==='delete'&&accessRole==='master'){if(!confirm('Diesen Kommentar löschen?'))return;d.comments.splice(i,1)}
   else return;
@@ -588,6 +603,15 @@ function notify(n){
   notifications.unshift({id:Date.now()+Math.random(),date:new Date().toLocaleString('de-DE'),read:false,depotName:d?.name||'',...n});
   if(notifications.length>300)notifications.length=300;
 }
+function moderate(depotId,commentId,approve){
+  const d=depots.find(x=>x.id===depotId),idx=d?d.comments.findIndex(c=>c.id===commentId):-1;
+  if(idx<0)return;
+  if(!approve&&!confirm('Diesen Kommentar ablehnen? Er wird nicht veröffentlicht und gelöscht.'))return;
+  if(approve)d.comments[idx].status='approved';else d.comments.splice(idx,1);
+  notifications.forEach(n=>{if(n.type==='comment'&&n.commentId===commentId){n.decision=approve?'approved':'rejected';n.read=true}});
+  save();renderComments();renderNotifs();
+}
+function findComment(n){const d=depots.find(x=>x.id===n.depotId);return d?.comments.find(c=>c.id===n.commentId)}
 const NOTIF_TYPES={
   comment:{icon:'💬',title:'Neuer Kommentar'},
   report:{icon:'⚑',title:'Fehlermeldung'},
@@ -601,24 +625,29 @@ function renderNotifs(){
   $('bellBtn').classList.toggle('active',notifOpen);
   $('notifCard').classList.toggle('hidden',!isMaster||!notifOpen);
   if(!isMaster||!notifOpen)return;
-  $('notifSub').textContent=unread?`${unread} ungelesen · ${notifications.length} insgesamt`:'Alles gelesen';
+  const pendingCount=notifications.filter(n=>n.type==='comment'&&findComment(n)?.status==='pending').length;
+  $('notifSub').textContent=[pendingCount?`${pendingCount} warten auf Freigabe`:'',unread?`${unread} ungelesen`:'Alles gelesen'].filter(Boolean).join(' · ');
   document.querySelectorAll('[data-nf]').forEach(c=>c.classList.toggle('active',c.dataset.nf===notifFilter));
-  const list=notifications.filter(n=>notifFilter==='all'||(notifFilter==='unread'&&!n.read)||(notifFilter==='report'&&n.type!=='comment')||(notifFilter==='comment'&&n.type==='comment'));
+  const list=notifications.filter(n=>notifFilter==='all'||(notifFilter==='unread'&&!n.read)||(notifFilter==='report'&&n.type!=='comment')||(notifFilter==='comment'&&n.type==='comment')||(notifFilter==='pending'&&n.type==='comment'&&findComment(n)?.status==='pending'));
   if(!list.length){$('notifList').innerHTML='<div class="empty">Keine Benachrichtigungen.</div>';return}
   $('notifList').innerHTML=list.map(n=>{
     const t=NOTIF_TYPES[n.type]||{icon:'🔔',title:'Hinweis'};
     const depot=depots.find(x=>x.id===n.depotId);
-    const title=n.type==='report'?`${t.title}: ${FIELD_LABELS[n.field]||'Allgemein'}`:t.title;
+    const cm=n.type==='comment'?findComment(n):null,isPending=cm?.status==='pending';
+    const title=n.type==='report'?`${t.title}: ${FIELD_LABELS[n.field]||'Allgemein'}`:isPending?'Neuer Kommentar – wartet auf Freigabe':t.title;
+    const decision=n.type!=='comment'?'':isPending?'':n.decision==='rejected'?'<div class="decision no">✕ Abgelehnt</div>':cm||n.decision==='approved'?'<div class="decision ok">✓ Freigegeben</div>':'';
     return `<div class="notif t-${esc(n.type)} ${n.read?'':'unread'}">
       <div class="notif-icon">${t.icon}</div>
       <div><div class="notif-title"><strong>${esc(title)}</strong><time>${esc(n.date)}</time></div>
         <div class="notif-meta">${esc(depot?.name||n.depotName||'Gelöschtes Depot')} · von ${esc(n.by||'Besucher')}${n.images?` · ${n.images} Bild${n.images>1?'er':''}`:''}</div>
         ${n.text?`<p class="notif-text">${esc(n.text)}</p>`:''}
         ${n.quote?`<div class="notif-quote">${esc(n.quote)}</div>`:''}
+        ${decision}
         <div class="actions">
-          ${depot?`<button class="btn primary small" data-n="open" data-id="${n.id}">Zum Depot</button>`:''}
-          <button class="btn outline small" data-n="toggle" data-id="${n.id}">${n.read?'Als ungelesen markieren':'Gelesen'}</button>
-          <button class="btn danger small" data-n="del" data-id="${n.id}">Löschen</button>
+          ${isPending?`<button class="btn ok small" data-n="approve" data-id="${n.id}">✓ Freigeben</button><button class="btn danger small" data-n="reject" data-id="${n.id}">✕ Ablehnen</button>`:''}
+          ${depot?`<button class="btn ${isPending?'outline':'primary'} small" data-n="open" data-id="${n.id}">Zum Depot</button>`:''}
+          ${isPending?'':`<button class="btn outline small" data-n="toggle" data-id="${n.id}">${n.read?'Als ungelesen markieren':'Gelesen'}</button>
+          <button class="btn danger small" data-n="del" data-id="${n.id}">Löschen</button>`}
         </div></div></div>`}).join('');
 }
 $('bellBtn').onclick=()=>{notifOpen=!notifOpen;renderNotifs();if(notifOpen)$('notifCard').scrollIntoView({behavior:'smooth',block:'start'})};
@@ -629,13 +658,14 @@ $('notifClearRead').onclick=()=>{if(!notifications.some(n=>n.read))return;if(!co
 $('notifList').addEventListener('click',e=>{
   const b=e.target.closest('[data-n]');if(!b||accessRole!=='master')return;
   const n=notifications.find(x=>String(x.id)===b.dataset.id);if(!n)return;
+  if(b.dataset.n==='approve'||b.dataset.n==='reject'){moderate(n.depotId,n.commentId,b.dataset.n==='approve');return}
   if(b.dataset.n==='toggle')n.read=!n.read;
   else if(b.dataset.n==='del')notifications=notifications.filter(x=>x!==n);
   else if(b.dataset.n==='open'){
     n.read=true;selectedId=n.depotId;
     Object.keys(filters).forEach(k=>filters[k]=false);
     save();render();
-    const target=n.type==='report'?document.querySelector(`#depotDetails [data-field="${n.field}"]`):n.type==='commentReport'?document.querySelector('.comment.reported'):document.querySelector('#commentList .comment');
+    const target=n.type==='report'?document.querySelector(`#depotDetails [data-field="${n.field}"]`):n.type==='commentReport'?document.querySelector('.comment.reported'):(n.commentId&&document.querySelector(`#commentList [data-cid="${CSS.escape(String(n.commentId))}"]`))||document.querySelector('#commentList .comment');
     const el=target||$('depotCard');
     el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
     return;
